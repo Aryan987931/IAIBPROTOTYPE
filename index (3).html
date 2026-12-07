@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#c8102e" />
+  <meta name="description" content="FitStreak - track daily activities, hit weekly goals, earn XP and level up." />
+  <title>FitStreak 🔥</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+
+  <!-- shared gradient for the circular progress rings -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#7a0a1b" />
+        <stop offset="55%" stop-color="#e5283f" />
+        <stop offset="100%" stop-color="#ff7a89" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ============ HEADER ============ -->
+  <header class="topbar">
+    <div class="brand"><span class="flame">🔥</span> Fit<span>Streak</span></div>
+    <div class="top-right">
+      <button class="chip chip-btn" id="catToggle" aria-pressed="true" title="Toggle cursor cat" aria-label="Toggle cursor cat">🐱</button>
+      <div class="chip" id="headerLevel" aria-live="polite">Lv 1 · 0 XP</div>
+    </div>
+  </header>
+
+  <!-- ============ SMART ALERT ============ -->
+  <div id="alertBanner" class="alert" role="alert" hidden>
+    <div class="alert-text">
+      <strong>😴 You're Still Sleeping?</strong>
+      <span>Your Goals Are Pending, Wakee uppp ⏰</span>
+    </div>
+    <div class="alert-actions">
+      <button class="btn btn-light btn-sm" id="alertGo">Update now</button>
+      <button class="btn btn-ghost btn-sm" id="alertNotify" hidden>🔔 Enable alerts</button>
+    </div>
+  </div>
+
+  <!-- ============ DESKTOP TABS / MOBILE FLOATING NAV ============ -->
+  <nav class="nav" aria-label="Main sections">
+    <span class="nav-pill" aria-hidden="true"></span>
+    <button class="nav-btn active" data-target="add"><span class="ico">➕</span><span class="lbl">Add Activity</span></button>
+    <button class="nav-btn" data-target="daily"><span class="ico">✅</span><span class="lbl">Daily Tracker</span></button>
+    <button class="nav-btn" data-target="weekly"><span class="ico">🎯</span><span class="lbl">Weekly Goals</span></button>
+    <button class="nav-btn" data-target="dashboard"><span class="ico">📊</span><span class="lbl">Dashboard</span></button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ============ 1. ADD NEW ACTIVITY ============ -->
+    <section id="add" class="panel active">
+      <span class="eyebrow">01 · Create</span>
+      <h1>Add New Activity</h1>
+      <p class="sub">Create something you want to track. Emojis in the name are welcome 🏃‍♂️🧘‍♀️📚</p>
+
+      <form id="addForm" class="card form" autocomplete="off">
+        <label for="actName">Name of activity</label>
+        <input id="actName" type="text" maxlength="40" placeholder="e.g. 🏃 Running" required />
+        <div class="emoji-row" id="emojiRow" aria-label="Quick emoji picker"></div>
+
+        <div class="grid-2">
+          <div>
+            <label for="actDaily">Daily goal (mins)</label>
+            <input id="actDaily" type="number" min="1" max="1440" inputmode="numeric" placeholder="30" required />
+          </div>
+          <div>
+            <label for="actWeekly">Weekly goal (mins)</label>
+            <input id="actWeekly" type="number" min="1" max="10080" inputmode="numeric" placeholder="150" required />
+          </div>
+        </div>
+
+        <label for="actDesc">Description</label>
+        <textarea id="actDesc" rows="3" maxlength="200" placeholder="Why this activity? Any notes for yourself…"></textarea>
+
+        <p class="form-error" id="addError" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Add Activity</button>
+      </form>
+
+      <h2 class="mt">Your activities</h2>
+      <div id="activityList" class="list"></div>
+    </section>
+
+    <!-- ============ 2. DAILY TRACKER ============ -->
+    <section id="daily" class="panel">
+      <span class="eyebrow">02 · Today</span>
+      <h1>Daily Tracker</h1>
+      <p class="sub" id="todayLabel"></p>
+
+      <div class="search">
+        <span>🔍</span>
+        <input id="searchInput" type="search" placeholder="Search activity by name…" aria-label="Search activity" />
+      </div>
+
+      <div id="dailyList" class="list"></div>
+    </section>
+
+    <!-- ============ 3. WEEKLY GOALS ============ -->
+    <section id="weekly" class="panel">
+      <span class="eyebrow">03 · This week</span>
+      <h1>Weekly Goals</h1>
+      <p class="sub" id="weekLabel"></p>
+      <div id="weeklyGrid" class="ring-grid"></div>
+    </section>
+
+    <!-- ============ 4. DASHBOARD ============ -->
+    <section id="dashboard" class="panel">
+      <span class="eyebrow">04 · Overview</span>
+      <h1>Dashboard</h1>
+      <p class="sub">Your progress, rewards and history.</p>
+
+      <div class="card level-card">
+        <div class="level-top">
+          <div class="level-badge" id="dashLevel">1</div>
+          <div>
+            <div class="muted">Current level</div>
+            <div class="big" id="dashXP">0 XP</div>
+          </div>
+        </div>
+        <div class="bar"><div class="bar-fill" id="xpBar"></div></div>
+        <div class="muted small" id="xpNext"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-n" id="statStreak">0</div><div class="muted small">🔥 Day streak</div></div>
+        <div class="stat"><div class="stat-n" id="statMins">0</div><div class="muted small">⏱️ Total mins</div></div>
+        <div class="stat"><div class="stat-n" id="statGoals">0</div><div class="muted small">🎯 Goals hit</div></div>
+      </div>
+
+      <div class="card">
+        <h2>⭐ Fav task</h2>
+        <div id="favTask" class="muted">Log some activity to find out!</div>
+      </div>
+
+      <div class="card">
+        <h2>🏅 Badges</h2>
+        <div id="badges" class="badges"></div>
+      </div>
+
+      <div class="card">
+        <h2>🕘 View history</h2>
+        <p class="muted small">Everything you've logged since day one.</p>
+        <button class="btn btn-primary btn-block" id="openHistory">View history</button>
+      </div>
+
+      <button class="btn btn-ghost btn-block danger" id="resetBtn">Reset all data</button>
+    </section>
+  </main>
+
+  <!-- ============ UPDATE MODAL ============ -->
+  <div class="modal" id="updateModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+      <button class="modal-x" data-close aria-label="Close">✕</button>
+      <h2 id="updTitle"></h2>
+
+      <div class="field">
+        <span class="field-label">1. Daily goal / completed mins</span>
+        <div class="field-val" id="updDaily"></div>
+        <div class="bar small-bar"><div class="bar-fill" id="updBar"></div></div>
+      </div>
+
+      <div class="field">
+        <label for="updMins">2. Time (mins done now)</label>
+        <input id="updMins" type="number" min="1" max="1440" inputmode="numeric" placeholder="e.g. 20" />
+      </div>
+
+      <div class="field">
+        <span class="field-label">3. Description</span>
+        <div class="field-val soft" id="updDesc"></div>
+      </div>
+
+      <div class="field" id="extraField" hidden>
+        <span class="field-label">4. Extra mins 🚀</span>
+        <div class="field-val" id="updExtra"></div>
+        <div class="muted small">Weekly goal complete! Any more time you add counts as extra.</div>
+      </div>
+
+      <p class="form-error" id="updError" hidden></p>
+      <button class="btn btn-primary btn-block" id="updSave">Update</button>
+    </div>
+  </div>
+
+  <!-- ============ HISTORY MODAL ============ -->
+  <div class="modal" id="historyModal" hidden>
+    <div class="modal-box tall" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+      <button class="modal-x" data-close aria-label="Close">✕</button>
+      <h2 id="histTitle">🕘 History</h2>
+      <div id="historyBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ TOASTS ============ -->
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- ============ CURSOR-FOLLOWING CAT ============ -->
+  <div id="cat" aria-hidden="true">
+    <div class="flip">
+      <svg viewBox="0 0 100 80">
+        <g class="body-g">
+          <!-- tail -->
+          <g class="tail">
+            <path d="M22 54 C4 54 0 32 14 26" fill="none" stroke="#b3121f" stroke-width="9" stroke-linecap="round" />
+            <path d="M22 54 C4 54 0 32 14 26" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" />
+          </g>
+          <!-- back legs -->
+          <rect class="leg l2" x="34" y="60" width="9" height="17" rx="4.5" fill="#fff" stroke="#b3121f" stroke-width="2" />
+          <rect class="leg l4" x="64" y="60" width="9" height="17" rx="4.5" fill="#fff" stroke="#b3121f" stroke-width="2" />
+          <!-- body -->
+          <ellipse cx="50" cy="52" rx="29" ry="17" fill="#fff" stroke="#b3121f" stroke-width="2.2" />
+          <!-- front legs -->
+          <rect class="leg l1" x="26" y="60" width="9" height="17" rx="4.5" fill="#fff" stroke="#b3121f" stroke-width="2" />
+          <rect class="leg l3" x="56" y="60" width="9" height="17" rx="4.5" fill="#fff" stroke="#b3121f" stroke-width="2" />
+          <!-- head -->
+          <path d="M65 28 L67 8 L80 22 Z" fill="#fff" stroke="#b3121f" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M80 22 L93 8 L95 28 Z" fill="#fff" stroke="#b3121f" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M68 22 L69 13 L76 20 Z" fill="#f5a3ad" />
+          <path d="M84 20 L91 13 L92 22 Z" fill="#f5a3ad" />
+          <circle cx="80" cy="38" r="17" fill="#fff" stroke="#b3121f" stroke-width="2.2" />
+          <circle cx="69.5" cy="44" r="3" fill="#f5a3ad" opacity=".55" />
+          <circle cx="90.5" cy="44" r="3" fill="#f5a3ad" opacity=".55" />
+          <ellipse class="eye" cx="73" cy="36" rx="2.6" ry="3.6" fill="#1f0b0f" />
+          <ellipse class="eye" cx="87" cy="36" rx="2.6" ry="3.6" fill="#1f0b0f" />
+          <circle cx="73.8" cy="34.6" r="1" fill="#fff" />
+          <circle cx="87.8" cy="34.6" r="1" fill="#fff" />
+          <path d="M78 43 L82 43 L80 46 Z" fill="#e5283f" />
+          <path d="M80 46 Q77 50 74 48 M80 46 Q83 50 86 48" fill="none" stroke="#b3121f" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M68 45 L56 43 M68 48 L57 50 M92 45 L104 43 M92 48 L103 50" stroke="#c9a0a6" stroke-width="1.2" stroke-linecap="round" />
+          <!-- collar + bell -->
+          <path d="M66 51 Q80 59 94 51" fill="none" stroke="#c8102e" stroke-width="4" stroke-linecap="round" />
+          <circle cx="80" cy="57" r="3.2" fill="#c9a24b" stroke="#a8832f" stroke-width="1" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <script src="script.js?v=3"></script>
+</body>
+</html>
